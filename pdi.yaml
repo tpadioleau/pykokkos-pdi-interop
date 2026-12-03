@@ -24,6 +24,5 @@ pdi:
             a: $array
           exec: |
             import sys
-            sys.path.insert(0, ".")  # kernels.py is next to the executable
             import kernels
             kernels.process(a)
