@@ -97,6 +97,10 @@ class Pdi(CMakePackage):
         "python@3:3.11.9", type=("build", "link", "run"), when="@:1.8.2 +python"
     )  # Needs distutils.
     extends("python", when="+python")
+    # Only change from builtin (spack-packages v2026.10.1): allow pybind11 3
+    # (upstream caps it at 2). py-pykokkos needs pybind11 3, and with
+    # unify: true PDI's embedded interpreter, the kokkos bindings and the
+    # kernels compiled at run time must all share a single pybind11.
     depends_on("py-pybind11@2.9.1:3", type=("link"), when="@1.10.0: +python")
     depends_on("py-pybind11@2.4.3:3", type=("link"), when="+python")
     depends_on("py-numpy@1.21.5:2", type=("run"), when="@1.10.0: +python")

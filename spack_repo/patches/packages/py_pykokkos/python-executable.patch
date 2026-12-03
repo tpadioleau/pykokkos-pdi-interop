@@ -1,0 +1,40 @@
+diff --git a/pykokkos/core/cpp_setup.py b/pykokkos/core/cpp_setup.py
+index fea37b8..d1fe813 100644
+--- a/pykokkos/core/cpp_setup.py
++++ b/pykokkos/core/cpp_setup.py
+@@ -16,6 +16,22 @@ from pykokkos.interface import (
+ import pykokkos.kokkos_manager as km
+ 
+ 
++def _python_executable() -> str:
++    """
++    Python interpreter matching the one running pykokkos, for CMake.
++
++    sys.executable is unreliable when Python is embedded in another program
++    (e.g. PDI's pycall plugin): it is then the first python3 found in PATH,
++    which may be a different version than the running interpreter.
++    """
++
++    version = f"{sys.version_info.major}.{sys.version_info.minor}"
++    candidate = os.path.join(sys.base_prefix, "bin", f"python{version}")
++    if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
++        return candidate
++    return sys.executable
++
++
+ class CppSetup:
+     """
+     Creates the directory to hold the translation and invokes the compiler
+@@ -262,7 +278,11 @@ class CppSetup:
+             f"-DPK_ARG_LAYOUT={view_layout}",
+             f"-DPK_REAL={precision}",
+             f"-DLIB_SUFFIX={lib_suffix}",
+-            f"-DPython3_EXECUTABLE={sys.executable}",
++            f"-DPython3_EXECUTABLE={_python_executable()}",
++            # pybind11 may use its legacy FindPythonLibsNew, which reads
++            # PYTHON_EXECUTABLE and otherwise picks the first python3 in PATH
++            f"-DPython_EXECUTABLE={_python_executable()}",
++            f"-DPYTHON_EXECUTABLE={_python_executable()}",
+         ]
+         if pybind11_dir is not None:
+             cmake_args.append(f"-Dpybind11_DIR={pybind11_dir}")

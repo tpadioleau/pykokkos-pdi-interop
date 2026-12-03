@@ -16,7 +16,10 @@ pdi:
       on_event:
         process_array:
           # Name under which the data is visible in Python (a numpy array
-          # pointing to the C++ memory)
+          # pointing to the C++ memory). On a CUDA build this is *device*
+          # memory: only pass it to pykokkos (see kernels.py), never read it
+          # with numpy, and don't give it to plugins that read the data
+          # (decl_hdf5, ...).
           with:
             a: $array
           exec: |

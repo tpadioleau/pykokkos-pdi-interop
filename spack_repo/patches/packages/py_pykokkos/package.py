@@ -26,11 +26,13 @@ class PyPykokkos(PythonPackage):
 
     variant("cupy", default=False, description="Enable CuPy array interoperability")
 
-    depends_on("python@3.11:", type=("build", "run"))
+    # Upstream caps requires-python at <3.14; 3.14 is allowed by patch() below
+    depends_on("python@3.11:3.14", type=("build", "run"))
     depends_on("py-setuptools@64:", type="build")
     depends_on("py-wheel", type="build")
 
     # The kokkos bindings are built from base/ of the same pykokkos commit
+    depends_on("py-pykokkos-base@main", type=("build", "run"), when="@main")
     depends_on(
         "py-pykokkos-base@0.1.0-2026-12-01", type=("build", "run"), when="@0.1.0-2026-12-01"
     )
@@ -39,7 +41,11 @@ class PyPykokkos(PythonPackage):
     # pybind11. Kokkos must be shared so that the bindings and every kernel
     # module share a single Kokkos runtime instance.
     depends_on("cmake@3.18:", type="run")
-    depends_on("gcc", type="run")
+    # Kernels are compiled as C++ at run time. "build" is needed too: python's
+    # setup_dependent_build_environment looks up compiler-wrapper for any
+    # dependent with a cxx dependency, and Spack only adds compiler-wrapper
+    # for build-type language dependencies.
+    depends_on("cxx", type=("build", "run"))
     depends_on("kokkos@5: +shared", type=("build", "run"))
     depends_on("py-pybind11@3", type="run")
 
@@ -51,12 +57,19 @@ class PyPykokkos(PythonPackage):
         depends_on("py-cupy+cuda", type="run")
         requires("^kokkos+cuda", msg="CuPy interoperability requires Kokkos with CUDA")
 
+    # Kernel modules must be compiled for the running interpreter. pybind11's
+    # legacy Python lookup reads PYTHON_EXECUTABLE (not passed upstream) and
+    # otherwise picks the first python3 in PATH; sys.executable is also wrong
+    # when Python is embedded (PDI pycall: it is the first python3 in PATH).
+    # Either way kernels can be built for another Python and fail to import.
+    patch("python-executable.patch")
+
     import_modules = ["pykokkos"]
 
     def patch(self):
         if self.spec.satisfies("^python@3.14:"):
-            # With this and the PYTHON_EXECUTABLE fix below, the test suite
-            # gives the same results as on 3.13 (pip enforces requires-python).
+            # With this and python-executable.patch, the test suite gives the
+            # same results as on 3.13 (pip enforces requires-python).
             filter_file(
                 'requires-python = ">=3.11,<3.14"',
                 'requires-python = ">=3.11,<3.15"',
@@ -89,11 +102,11 @@ class PyPykokkos(PythonPackage):
             "pykokkos/core/cpp_setup.py",
             string=True,
         )
-        # Compile host kernels with the same compiler as Kokkos, not whatever
-        # g++ happens to be first in PATH.
+        # Compile host kernels with the cxx dependency (the same compiler as
+        # Kokkos with unify: true), not whatever g++ is first in PATH.
         filter_file(
             'return "g++"',
-            f'return "{self.spec["kokkos"].package.kokkos_cxx}"',
+            f'return "{self["cxx"].cxx}"',
             "pykokkos/core/compiler.py",
             string=True,
         )
@@ -110,6 +123,6 @@ class PyPykokkos(PythonPackage):
         kokkos = self.spec["kokkos"]
         if kokkos.satisfies("+cuda"):
             # Kokkos' nvcc_wrapper must use the same host compiler as Kokkos
-            env.set("NVCC_WRAPPER_DEFAULT_COMPILER", kokkos.package["cxx"].cxx)
+            env.set("NVCC_WRAPPER_DEFAULT_COMPILER", self["cxx"].cxx)
         if kokkos.satisfies("+rocm"):
             env.prepend_path("PATH", kokkos["hip"].prefix.bin)

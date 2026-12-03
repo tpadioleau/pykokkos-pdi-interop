@@ -20,7 +20,7 @@ spack:
         - +layouts +memory_traits view_ranks=2
   repos:
     patches:
-      git: https://github.com/Maison-de-la-Simulation/pykokkos-pdi-interop.git
+      git: https://github.com/tpadioleau/pykokkos-pdi-interop.git
       destination: repos/patches
     builtin:
       tag: v2026.10.1
