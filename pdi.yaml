@@ -1,0 +1,26 @@
+params:
+  n0: 100
+  n1: 200
+pdi:
+  metadata:
+    n0: long
+    n1: long
+  data:
+    # Must match the Kokkos View: double, row-major (LayoutRight), n0 x n1
+    array:
+      type: array
+      subtype: double
+      size: ['$n0', '$n1']
+  plugins:
+    pycall:
+      on_event:
+        process_array:
+          # Name under which the data is visible in Python (a numpy array
+          # pointing to the C++ memory)
+          with:
+            a: $array
+          exec: |
+            import sys
+            sys.path.insert(0, ".")  # kernels.py is next to the executable
+            import kernels
+            kernels.process(a)

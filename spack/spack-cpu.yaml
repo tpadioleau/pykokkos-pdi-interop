@@ -1,0 +1,27 @@
+---
+spack:
+  specs:
+    - cmake@3.31
+    - cxx
+    - kokkos@5.1
+    - paraconf@1.0
+    - pdi@1.11
+    - pdiplugin-pycall@1.11
+    - python@3.14
+    - py-pykokkos
+  concretizer:
+    reuse: false
+    targets:
+      host_compatible: false
+    unify: true
+  packages:
+    py-pykokkos-base:
+      require:
+        - +layouts +memory_traits view_ranks=2
+  repos:
+    patches:
+      git: https://github.com/Maison-de-la-Simulation/pykokkos-pdi-interop.git
+      destination: repos/patches
+    builtin:
+      tag: v2026.10.1
+      destination: $spack/var/spack/repos/builtin-v2026.10.1
