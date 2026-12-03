@@ -13,8 +13,6 @@ dereference a device pointer and crash.
 
 import atexit
 
-import numpy as np
-
 import kokkos  # pykokkos-base bindings
 
 # The C++ program has already initialized Kokkos and will finalize it itself
@@ -43,7 +41,7 @@ def scale(j: int, a: pk.View2D[pk.double], factor: pk.double):
         a[i][j] *= factor
 
 
-def process(array: np.ndarray):
+def process(array):
     """Run the workunits on the shared array, in place, without copying it."""
 
     # Only metadata: on a GPU build the data is not accessible from the host
