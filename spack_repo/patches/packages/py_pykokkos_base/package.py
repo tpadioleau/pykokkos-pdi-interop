@@ -50,13 +50,12 @@ class PyPykokkosBase(CMakePackage, PythonExtension):
     root_cmakelists_dir = "base"
 
     extends("python")
-    depends_on("python@3.11:", type=("build", "run"))
+    depends_on("python@3.11:3.14", type=("build", "run"))
     depends_on("py-pybind11@3", type="build")
     depends_on("kokkos@5:", type=("build", "link", "run"))
 
     import_modules = ["kokkos"]
 
-    @when("@0.1.0-2026-12-01")
     def patch(self):
         # Never download pybind11: fail instead of falling back to
         # FetchContent when the Spack-provided version is not found.
@@ -94,6 +93,10 @@ class PyPykokkosBase(CMakePackage, PythonExtension):
             [
                 self.define("FETCHCONTENT_FULLY_DISCONNECTED", True),
                 self.define("Python3_EXECUTABLE", self["python"].command.path),
+                # pybind11 is found first, via its legacy lookup: without this
+                # it may use another python3 from PATH and cache its library,
+                # which then makes FindPython3 fail
+                self.define("PYTHON_EXECUTABLE", self["python"].command.path),
                 self.define("PYKOKKOS_SPACK_SITEARCH", python_platlib),
                 self.define("ENABLE_EXAMPLES", False),
                 self.define("ENABLE_WERROR", False),

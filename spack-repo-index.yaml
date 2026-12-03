@@ -1,0 +1,5 @@
+# Lets Spack use this git repository as a package repository
+# (repos: <name>: git: ...): lists the package repositories it contains.
+repo_index:
+  paths:
+    - spack_repo/patches
